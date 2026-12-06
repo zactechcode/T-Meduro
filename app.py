@@ -68,7 +68,15 @@ EXECUTE FUNCTION fn_kurangi_stok();
 
 
 def get_database_url():
-    url = os.environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL
+    raw_url = os.environ.get("DATABASE_URL")
+    if not raw_url:
+        if os.environ.get("VERCEL"):
+            raise RuntimeError(
+                "Environment variable DATABASE_URL belum diatur di Vercel."
+            )
+        return DEFAULT_DATABASE_URL
+
+    url = raw_url.strip().strip("'\"")
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
     return url
@@ -123,9 +131,14 @@ _db_initialized = False
 @app.before_request
 def ensure_db_initialized():
     global _db_initialized
+    if not request.path.startswith("/api/"):
+        return None
     if not _db_initialized:
-        init_db()
-        _db_initialized = True
+        try:
+            init_db()
+            _db_initialized = True
+        except Exception as exc:
+            return jsonify({"error": f"Koneksi database gagal: {exc}"}), 500
 
 
 @app.route("/")
