@@ -249,14 +249,19 @@
     async function loadProduk() {
       try {
         const res = await fetch("/api/produk");
-        if (!res.ok) throw new Error("Gagal memuat daftar barang.");
-        produkList = await res.json();
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error((data && data.error) || "Gagal memuat daftar barang.");
+        }
+        produkList = data;
         isiFilterKategori();
         renderProdukKasir();
         renderTabelStok();
         sinkronkanKeranjangDenganStok();
       } catch (err) {
         showAlert(err.message, "error");
+        document.getElementById("daftarProduk").innerHTML =
+          `<div class="cart-empty" style="grid-column: 1 / -1; color: var(--merah);">${escapeHtml(err.message)}</div>`;
       }
     }
 
